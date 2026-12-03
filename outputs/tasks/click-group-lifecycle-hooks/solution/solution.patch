@@ -1,0 +1,104 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..6cdb245 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -1726,6 +1726,8 @@ class Group(Command):
+     subcommand_metavar: str
+     chain: bool
+     _result_callback: t.Callable[..., t.Any] | None
++    before_invoke: t.Callable[..., t.Any] | None
++    after_invoke: t.Callable[..., t.Any] | None
+ 
+     def __init__(
+         self,
+@@ -1738,9 +1740,13 @@ class Group(Command):
+         subcommand_metavar: str | None = None,
+         chain: bool = False,
+         result_callback: t.Callable[..., t.Any] | None = None,
++        before_invoke: t.Callable[..., t.Any] | None = None,
++        after_invoke: t.Callable[..., t.Any] | None = None,
+         **kwargs: t.Any,
+     ) -> None:
+         super().__init__(name, **kwargs)
++        self.before_invoke = before_invoke
++        self.after_invoke = after_invoke
+ 
+         if commands is None:
+             commands = {}
+@@ -2029,7 +2035,11 @@ class Group(Command):
+                 # invoked with the group return value for regular
+                 # groups, or an empty list for chained groups.
+                 with ctx:
++                    if self.before_invoke is not None:
++                        ctx.invoke(self.before_invoke, ctx)
+                     rv = super().invoke(ctx)
++                    if self.after_invoke is not None:
++                        ctx.invoke(self.after_invoke, ctx)
+                     return _process_result([] if self.chain else rv)
+             ctx.fail(_("Missing command."))
+ 
+@@ -2049,9 +2059,18 @@ class Group(Command):
+                 assert cmd is not None
+                 ctx.invoked_subcommand = cmd_name
+                 super().invoke(ctx)
++                if self.before_invoke is not None:
++                    ctx.invoke(self.before_invoke, ctx)
+                 sub_ctx = cmd.make_context(cmd_name, args, parent=ctx)
+-                with sub_ctx:
+-                    return _process_result(sub_ctx.command.invoke(sub_ctx))
++                try:
++                    with sub_ctx:
++                        sub_rv = sub_ctx.command.invoke(sub_ctx)
++                except Exception:
++                    raise
++                else:
++                    if self.after_invoke is not None:
++                        ctx.invoke(self.after_invoke, ctx)
++                return _process_result(sub_rv)
+ 
+         # In chain mode we create the contexts step by step, but after the
+         # base command has been invoked.  Because at that point we do not
+@@ -2079,10 +2098,17 @@ class Group(Command):
+                 contexts.append(sub_ctx)
+                 args, sub_ctx.args = sub_ctx.args, []
+ 
++            if self.before_invoke is not None:
++                ctx.invoke(self.before_invoke, ctx)
++
+             rv = []
+             for sub_ctx in contexts:
+                 with sub_ctx:
+                     rv.append(sub_ctx.command.invoke(sub_ctx))
++
++            if self.after_invoke is not None:
++                ctx.invoke(self.after_invoke, ctx)
++
+             return _process_result(rv)
+ 
+     def resolve_command(
+diff --git a/src/click/decorators.py b/src/click/decorators.py
+index 0c7b6c4..1326d8d 100644
+--- a/src/click/decorators.py
++++ b/src/click/decorators.py
+@@ -293,6 +293,9 @@ def group(
+ def group(
+     name: str | _AnyCallable | None = None,
+     cls: type[GrpType] | None = None,
++    *,
++    before_invoke: t.Callable[..., t.Any] | None = None,
++    after_invoke: t.Callable[..., t.Any] | None = None,
+     **attrs: t.Any,
+ ) -> Group | t.Callable[[_AnyCallable], Group | GrpType]:
+     """Creates a new :class:`Group` with a function as callback.  This
+@@ -302,6 +305,11 @@ def group(
+     .. versionchanged:: 8.1
+         This decorator can be applied without parentheses.
+     """
++    if before_invoke is not None:
++        attrs["before_invoke"] = before_invoke
++    if after_invoke is not None:
++        attrs["after_invoke"] = after_invoke
++
+     if cls is None:
+         cls = t.cast("type[GrpType]", Group)
+ 

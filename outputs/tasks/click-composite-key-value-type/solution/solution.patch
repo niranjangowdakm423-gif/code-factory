@@ -1,0 +1,155 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..9897b8f 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -61,6 +61,7 @@ from .types import FLOAT as FLOAT
+ from .types import FloatRange as FloatRange
+ from .types import INT as INT
+ from .types import IntRange as IntRange
++from .types import KeyValueParamType as KeyValueParamType
+ from .types import ParamType as ParamType
+ from .types import Path as Path
+ from .types import STRING as STRING
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..47c1504 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -1308,6 +1308,138 @@ class Tuple(CompositeParamType[tuple[t.Any, ...]]):
+         )
+ 
+ 
++class KeyValueParamType(CompositeParamType[t.Union[t.Dict[t.Any, t.Any], t.List[t.Tuple[t.Any, t.Any]]]]):
++    """Parses strings formatted as key-value pairs (e.g. key=value) into
++    Python dictionaries or lists of tuples.
++
++    .. versionadded:: 8.2.0
++    """
++
++    name = "key-value"
++
++    def __init__(
++        self,
++        value_type: type[t.Any] | ParamType[t.Any] | None = None,
++        key_type: type[t.Any] | ParamType[t.Any] | None = None,
++        pair_separator: str = ",",
++        kv_separator: str = "=",
++        multiple_values: bool = False,
++        return_type: type[dict[t.Any, t.Any] | list[tuple[t.Any, t.Any]]] = dict,
++        duplicates: str = "overwrite",
++    ) -> None:
++        self.value_type = convert_type(value_type)
++        self.key_type = convert_type(key_type)
++        self.pair_separator = pair_separator
++        self.kv_separator = kv_separator
++        self.multiple_values = multiple_values
++        self.return_type = return_type
++        self.duplicates = duplicates
++
++        if duplicates not in ("overwrite", "error", "ignore"):
++            raise ValueError(f"Invalid duplicates policy: {duplicates!r}")
++
++    @property
++    def arity(self) -> int:
++        return 1
++
++    def get_metavar(self, param: Parameter, ctx: Context) -> str:
++        k_name = self.key_type.name.upper()
++        v_name = self.value_type.name.upper()
++        pair_str = f"{k_name}{self.kv_separator}{v_name}"
++        if self.multiple_values:
++            return f"[{pair_str}{self.pair_separator}...]"
++        return pair_str
++
++    def convert(
++        self,
++        value: t.Any,
++        param: Parameter | None,
++        ctx: Context | None,
++    ) -> dict[t.Any, t.Any] | list[tuple[t.Any, t.Any]]:
++        if isinstance(value, self.return_type):
++            raw_items: list[tuple[t.Any, t.Any]] = []
++            iterable = value.items() if isinstance(value, dict) else value
++            for k, v in iterable:
++                k_conv = self.key_type.convert(k, param, ctx)
++                v_conv = self.value_type.convert(v, param, ctx)
++                raw_items.append((k_conv, v_conv))
++            if self.return_type is dict:
++                res_dict: dict[t.Any, t.Any] = {}
++                for k, v in raw_items:
++                    if k in res_dict:
++                        if self.duplicates == "error":
++                            self.fail(f"Duplicate key {k!r} not allowed.", param, ctx)
++                        elif self.duplicates == "ignore":
++                            continue
++                    res_dict[k] = v
++                return res_dict
++            return raw_items
++
++        if not isinstance(value, str):
++            value = str(value)
++
++        if not self.multiple_values and self.pair_separator in value:
++            self.fail(
++                _("{value!r} contains multiple key-value pairs but multiple_values=False.").format(
++                    value=value
++                ),
++                param,
++                ctx,
++            )
++
++        pairs = value.split(self.pair_separator) if self.pair_separator else [value]
++        raw_items = []
++
++        for pair in pairs:
++            if self.kv_separator not in pair:
++                self.fail(
++                    _("{value!r} is not a valid key-value pair (missing {kv_sep!r}).").format(
++                        value=pair, kv_sep=self.kv_separator
++                    ),
++                    param,
++                    ctx,
++                )
++            k_str, v_str = pair.split(self.kv_separator, 1)
++            try:
++                k_conv = self.key_type.convert(k_str, param, ctx)
++            except BadParameter as e:
++                self.fail(
++                    _("Invalid key {key!r}: {message}").format(
++                        key=k_str, message=e.message
++                    ),
++                    param,
++                    ctx,
++                )
++            try:
++                v_conv = self.value_type.convert(v_str, param, ctx)
++            except BadParameter as e:
++                self.fail(
++                    _("Invalid value {val!r} for key {key!r}: {message}").format(
++                        val=v_str, key=k_str, message=e.message
++                    ),
++                    param,
++                    ctx,
++                )
++            raw_items.append((k_conv, v_conv))
++
++        if self.return_type is dict:
++            res_dict = {}
++            for k, v in raw_items:
++                if k in res_dict:
++                    if self.duplicates == "error":
++                        self.fail(
++                            _("Duplicate key {key!r} not allowed.").format(key=k),
++                            param,
++                            ctx,
++                        )
++                    elif self.duplicates == "ignore":
++                        continue
++                res_dict[k] = v
++            return res_dict
++
++        return raw_items
++
++
+ def _guess_type(
+     ty: type[t.Any] | ParamType[t.Any] | None,
+     default: t.Any | None,

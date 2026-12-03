@@ -1,0 +1,160 @@
+[
+  {
+    "task_id": "click-mutually-exclusive-options",
+    "axis": "option_semantics",
+    "title": "Mutually Exclusive Option Groups",
+    "behavioral_summary": "Adds built-in support for mutually exclusive option groups via an 'exclusive' parameter or group coordinator in Click options. CLI authors frequently need to ensure that users do not pass conflicting flags (e.g., '--json' and '--yaml') simultaneously, and this feature automatically validates exclusivity and formats clean error messages.",
+    "target_files": [
+      "src/click/core.py",
+      "src/click/decorators.py",
+      "src/click/exceptions.py"
+    ],
+    "new_public_symbols": [
+      "MutuallyExclusiveOptionError"
+    ],
+    "public_api_contract": "Add an 'exclusive' parameter (string or collection identifier, or boolean grouping mechanism) to click.option or an explicit MutuallyExclusiveGroup helper. When multiple options belonging to the same exclusive group are provided by the user on the command line, Click raises a MutuallyExclusiveOptionError (subclassing UsageError) detailing which options cannot be used together. The error message clearly lists the conflicting options and prevents command execution.",
+    "edge_cases": [
+      "Passing only one option from an exclusive group works correctly.",
+      "Passing none of the options in an exclusive group works correctly unless they are marked required=True.",
+      "Passing two or more options from the same exclusive group triggers MutuallyExclusiveOptionError.",
+      "Options in different exclusive groups or non-exclusive options do not interfere with each other."
+    ],
+    "acceptance_criteria": [
+      "Defining two options with the same exclusive group identifier causes Click to reject invocations supplying both with a clean UsageError/MutuallyExclusiveOptionError.",
+      "Help text or info dict accurately reflects exclusivity constraints if applicable.",
+      "100% backward compatibility with all existing Click tests and parameter definitions.",
+      "Comprehensive unit tests in test_options.py verify valid, invalid, and edge-case invocations."
+    ],
+    "regression_test_files": [
+      "tests/test_options.py"
+    ],
+    "difficulty": "medium"
+  },
+  {
+    "task_id": "click-composite-key-value-type",
+    "axis": "type_system",
+    "title": "Add KeyValueParamType for parsing structured key-value pair parameters",
+    "behavioral_summary": "Introduces a new `KeyValueParamType` (or `key_value` type alias/factory) in `click.types` that parses strings formatted as 'key=value' (or customizable delimiters/separators) into Python dictionaries or list of tuples. CLI authors frequently need to accept arbitrary metadata, environment overrides, or config labels directly from the command line without manual string splitting and validation.",
+    "target_files": [
+      "src/click/types.py",
+      "src/click/__init__.py"
+    ],
+    "new_public_symbols": [
+      "KeyValueParamType"
+    ],
+    "public_api_contract": "class KeyValueParamType(ParamType):\n    def __init__(self, value_type: t.Optional[ParamType] = None, key_type: t.Optional[ParamType] = None, pair_separator: str = ',', kv_separator: str = '=', multiple_values: bool = False):\n        ... - value_type and key_type default to StringParamType if None.\n        - pair_separator separates multiple pairs if multiple_values=True.\n        - kv_separator separates key from value (default '=').\n        - multiple_values: if True, returns a dict or list of tuples; if False and multiple pairs are given, raises BadParameter.\n    def convert(self, value: t.Any, param: t.Optional[Parameter], ctx: t.Optional[Context]) -> t.Union[t.Dict[t.Any, t.Any], t.List[t.Tuple[t.Any, t.Any]]]:\n        ... - Raises BadParameter if parsing fails or types fail to convert.",
+    "edge_cases": [
+      "Duplicate keys in key-value mapping (last one wins or raises BadParameter based on configuration/default behavior).",
+      "Empty string input or missing key/value around the kv_separator (e.g. '=value' or 'key=').",
+      "Custom separators (e.g., pair_separator=';', kv_separator=':') for complex command-line dialects.",
+      "Nesting value conversion with other ParamTypes like IntParamType or Choice for strict validation."
+    ],
+    "acceptance_criteria": [
+      "Successfully parses well-formed 'key=value' arguments into dictionaries.",
+      "Handles custom `kv_separator` and `pair_separator` correctly.",
+      "Raises a clear `BadParameter` exception with helpful guidance when key or value type conversion fails or syntax is invalid.",
+      "Integrates seamlessly with Click's help system, metavar generation, and standard option/argument parsing."
+    ],
+    "regression_test_files": [
+      "tests/test_options.py"
+    ],
+    "difficulty": "medium"
+  },
+  {
+    "task_id": "click-group-lifecycle-hooks",
+    "axis": "group_lifecycle",
+    "title": "Add Pre- and Post-Execution Lifecycle Hooks to Command Groups",
+    "behavioral_summary": "Introduces declarative pre-execution and post-execution hooks (callback handlers) on Click `Group` objects that execute automatically around subcommand invocation. CLI authors frequently need to enforce shared setup, resource initialization, authentication checks, or teardown logic across all subcommands in a group without boilerplate wrapping or manually duplicating code inside every subcommand.",
+    "target_files": [
+      "src/click/core.py",
+      "src/click/decorators.py"
+    ],
+    "new_public_symbols": [
+      "Group.before_invoke",
+      "Group.after_invoke",
+      "group(before_invoke=..., after_invoke=...)"
+    ],
+    "public_api_contract": "Add `before_invoke: t.Optional[t.Callable[..., t.Any]] = None` and `after_invoke: t.Optional[t.Callable[..., t.Any]] = None` parameters to `Group.__init__` and the `@click.group()` decorator. When a subcommand is invoked under a group, `before_invoke(ctx)` is called immediately after context setup and option parsing for the group, but before the subcommand's callback or invocation takes place. If `before_invoke` raises an exception, command execution halts and the exception propagates normally. Once the subcommand completes successfully (or even if it raises an exception, or only on success depending on design\u2014let's specify it runs after normal completion or via a try/finally block, or specifically `after_invoke(ctx)` runs after successful subcommand execution, matching standard lifecycle hooks), `after_invoke(ctx)` is invoked. Both hook functions accept the current `Context` object `ctx` as their primary argument (matching existing Click callback conventions like `invoke_without_command`).",
+    "edge_cases": [
+      "Nested groups with hooks: parent group before_invoke, child group before_invoke, subcommand execution, child group after_invoke, parent group after_invoke.",
+      "A before_invoke hook raises an exception (e.g. click.UsageError or BadParameter), ensuring subcommand and after_invoke hooks are skipped.",
+      "Group invoke_without_command=True runs before_invoke when the group itself is invoked directly without subcommands.",
+      "Hooks interacting with custom Context objects and shared object state via ctx.obj or ctx.meta."
+    ],
+    "acceptance_criteria": [
+      "A Group instantiated with `before_invoke=my_func` calls `my_func(ctx)` before running any registered subcommand.",
+      "A Group instantiated with `after_invoke=my_func` calls `my_func(ctx)` after running any registered subcommand.",
+      "The `@click.group(before_invoke=..., after_invoke=...)` decorator correctly forwards these callables to the underlying `Group` instance.",
+      "Nested groups correctly execute their respective hooks in hierarchical order (outer-to-inner for before_invoke, inner-to-outer for after_invoke)."
+    ],
+    "regression_test_files": [
+      "tests/test_commands.py",
+      "tests/test_command_decorators.py",
+      "tests/test_context.py"
+    ],
+    "difficulty": "medium"
+  },
+  {
+    "task_id": "click-categorized-option-help",
+    "axis": "help_diagnostics",
+    "title": "Categorized and Sectioned Option Help Groups",
+    "behavioral_summary": "Introduces support for grouping and categorizing options in command help output under custom section headings. CLI authors with complex commands often have dozens of options and need to organize them logically into user-defined categories (e.g., 'Authentication', 'Output Formatting', 'Advanced') rather than a single flat list.",
+    "target_files": [
+      "src/click/core.py",
+      "src/click/formatting.py"
+    ],
+    "new_public_symbols": [
+      "OptionCategory"
+    ],
+    "public_api_contract": "Add an optional 'category' parameter (str or None, default None) to click.option and click.Option. When specified, options are grouped into separate titled sections in the generated help output, appearing after the default 'Options:' section (or in a deterministic sorted order if multiple categories are defined). A helper or class 'OptionCategory' can optionally be used or string labels are accepted directly.",
+    "edge_cases": [
+      "Commands mixing categorized and uncategorized options correctly place uncategorized options in the standard 'Options' section.",
+      "Help formatting maintains correct indentation, option alignment, and wrapping across multiple option categories.",
+      "Empty categories (if options are conditionally hidden) do not produce empty section headings in help output.",
+      "Option categories work seamlessly with custom command help formatters and subcommand inheritance."
+    ],
+    "acceptance_criteria": [
+      "Defining @click.option('--token', category='Authentication') renders a dedicated 'Authentication:' section in the command help output.",
+      "Multiple options sharing the same category name are grouped together under a single section heading.",
+      "Uncategorized options continue to be listed under the standard 'Options' section without breaking backwards compatibility.",
+      "Comprehensive unit tests verify category ordering, help output structure, and integration with existing option decorators."
+    ],
+    "regression_test_files": [
+      "tests/test_formatting.py",
+      "tests/test_options.py"
+    ],
+    "difficulty": "medium"
+  },
+  {
+    "task_id": "click-cli-runner-recording-assertions",
+    "axis": "completion_testing",
+    "title": "Structured Invocation Recording and Snapshot Assertions in CliRunner",
+    "behavioral_summary": "Introduces structured invocation recording and assertion helpers directly into CliRunner (and its Result objects), allowing test suites to assert on stream interactions, exit codes, output patterns, and invocation order in a robust, human-readable manner. CLI authors and library testers frequently need to test complex multi-step CLI workflows and assert precise stream orderings or output histories without writing brittle manual string splits and temporary assertions.",
+    "target_files": [
+      "src/click/testing.py"
+    ],
+    "new_public_symbols": [
+      "InvocationRecord",
+      "CliRunner.assert_success",
+      "CliRunner.assert_failure",
+      "CliRunner.record_invocations"
+    ],
+    "public_api_contract": "CliRunner gains an 'assert_success(result, *, message=None)' method which asserts exit_code == 0 and raises AssertionError with detailed output on failure; 'assert_failure(result, *, exit_code=None, message=None)' which asserts exit_code != 0 (or matches specific exit_code); and a context manager / recording feature 'record_invocations()' that tracks multiple sequential invocations via runner.invoke() into a list of InvocationRecord objects containing (command, args, input, exit_code, output, exception).",
+    "edge_cases": [
+      "Asserting success or failure when exceptions occur inside invoke with catch_exceptions=False",
+      "Multiple sequential invocations recorded correctly under nested or shared CliRunner instances",
+      "Custom exit code checks where exit_code is specified as an integer vs None",
+      "Formatting assertion error messages cleanly when output contains ANSI escape codes or multiline text"
+    ],
+    "acceptance_criteria": [
+      "CliRunner.assert_success correctly validates zero exit codes and includes command output in AssertionError upon failure",
+      "CliRunner.assert_failure validates non-zero exit codes or matches a specific expected exit code",
+      "CliRunner.record_invocations accurately captures a timeline sequence of multiple invoke() calls into InvocationRecord objects",
+      "All existing Click test suites pass without regression"
+    ],
+    "regression_test_files": [
+      "tests/test_testing.py"
+    ],
+    "difficulty": "medium"
+  }
+]

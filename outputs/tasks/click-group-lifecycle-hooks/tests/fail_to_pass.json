@@ -1,0 +1,8 @@
+[
+  "tests/test_feature.py::test_group_hooks_direct_invocation",
+  "tests/test_feature.py::test_decorator_group_hooks",
+  "tests/test_feature.py::test_nested_group_hooks_hierarchy",
+  "tests/test_feature.py::test_before_invoke_error_short_circuiting",
+  "tests/test_feature.py::test_invoke_without_command_hooks",
+  "tests/test_feature.py::test_after_invoke_skipped_on_subcommand_exception"
+]

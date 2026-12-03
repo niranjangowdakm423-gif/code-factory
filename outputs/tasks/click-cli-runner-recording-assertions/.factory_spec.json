@@ -1,0 +1,32 @@
+{
+  "task_id": "click-cli-runner-recording-assertions",
+  "axis": "completion_testing",
+  "title": "Structured Invocation Recording and Snapshot Assertions in CliRunner",
+  "behavioral_summary": "Introduces structured invocation recording and assertion helpers directly into CliRunner (and its Result objects), allowing test suites to assert on stream interactions, exit codes, output patterns, and invocation order in a robust, human-readable manner. CLI authors and library testers frequently need to test complex multi-step CLI workflows and assert precise stream orderings or output histories without writing brittle manual string splits and temporary assertions.",
+  "target_files": [
+    "src/click/testing.py"
+  ],
+  "new_public_symbols": [
+    "InvocationRecord",
+    "CliRunner.assert_success",
+    "CliRunner.assert_failure",
+    "CliRunner.record_invocations"
+  ],
+  "public_api_contract": "CliRunner gains an 'assert_success(result, *, message=None)' method which asserts exit_code == 0 and raises AssertionError with detailed output on failure; 'assert_failure(result, *, exit_code=None, message=None)' which asserts exit_code != 0 (or matches specific exit_code); and a context manager / recording feature 'record_invocations()' that tracks multiple sequential invocations via runner.invoke() into a list of InvocationRecord objects containing (command, args, input, exit_code, output, exception).",
+  "edge_cases": [
+    "Asserting success or failure when exceptions occur inside invoke with catch_exceptions=False",
+    "Multiple sequential invocations recorded correctly under nested or shared CliRunner instances",
+    "Custom exit code checks where exit_code is specified as an integer vs None",
+    "Formatting assertion error messages cleanly when output contains ANSI escape codes or multiline text"
+  ],
+  "acceptance_criteria": [
+    "CliRunner.assert_success correctly validates zero exit codes and includes command output in AssertionError upon failure",
+    "CliRunner.assert_failure validates non-zero exit codes or matches a specific expected exit code",
+    "CliRunner.record_invocations accurately captures a timeline sequence of multiple invoke() calls into InvocationRecord objects",
+    "All existing Click test suites pass without regression"
+  ],
+  "regression_test_files": [
+    "tests/test_testing.py"
+  ],
+  "difficulty": "medium"
+}

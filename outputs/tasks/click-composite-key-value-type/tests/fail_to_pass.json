@@ -1,0 +1,10 @@
+[
+  "tests/test_feature.py::test_key_value_basic_dict",
+  "tests/test_feature.py::test_key_value_custom_types_and_separators",
+  "tests/test_feature.py::test_key_value_list_return_type",
+  "tests/test_feature.py::test_key_value_duplicates_handling",
+  "tests/test_feature.py::test_key_value_missing_separator_error",
+  "tests/test_feature.py::test_key_value_multiple_pairs_not_allowed",
+  "tests/test_feature.py::test_key_value_type_conversion_failure",
+  "tests/test_feature.py::test_cli_integration"
+]

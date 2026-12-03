@@ -1,0 +1,163 @@
+diff --git a/src/click/testing.py b/src/click/testing.py
+index 58696e9..ecf6554 100644
+--- a/src/click/testing.py
++++ b/src/click/testing.py
+@@ -228,6 +228,42 @@ def make_input_stream(
+     return io.BytesIO(input)
+ 
+ 
++class InvocationRecord:
++    """A lightweight container representing a single invocation performed via
++    CliRunner.invoke().
++
++    .. versionadded:: 8.4.0
++    """
++
++    command: t.Any
++    args: cabc.Sequence[str]
++    input: str | bytes | t.IO[t.Any] | None
++    exit_code: int
++    output: str
++    exception: BaseException | None
++
++    def __init__(
++        self,
++        command: t.Any,
++        args: str | cabc.Sequence[str] | None,
++        input: str | bytes | t.IO[t.Any] | None,
++        exit_code: int,
++        output: str,
++        exception: BaseException | None,
++    ) -> None:
++        self.command = command
++        self.args = args or ()
++        if isinstance(self.args, str):
++            self.args = shlex.split(self.args)
++        self.input = input
++        self.exit_code = exit_code
++        self.output = output
++        self.exception = exception
++
++    def __repr__(self) -> str:
++        return f"<InvocationRecord exit_code={self.exit_code} args={self.args!r}>"
++
++
+ class Result:
+     """Holds the captured result of an invoked CLI script.
+ 
+@@ -355,6 +391,7 @@ class CliRunner:
+     echo_stdin: bool
+     catch_exceptions: bool
+     capture: CaptureMode
++    _invocation_records: list[list[InvocationRecord]] | None
+ 
+     def __init__(
+         self,
+@@ -377,6 +414,7 @@ class CliRunner:
+         self.echo_stdin = echo_stdin
+         self.catch_exceptions = catch_exceptions
+         self.capture = capture
++        self._invocation_records = None
+ 
+     def get_default_prog_name(self, cli: Command) -> str:
+         """Given a command object it will return the default program name
+@@ -726,7 +764,7 @@ class CliRunner:
+                 stderr = outstreams[1].getvalue()
+                 output = outstreams[2].getvalue()
+ 
+-        return Result(
++        result = Result(
+             runner=self,
+             stdout_bytes=stdout,
+             stderr_bytes=stderr,
+@@ -737,6 +775,90 @@ class CliRunner:
+             exc_info=exc_info,  # type: ignore
+         )
+ 
++        if self._invocation_records is not None:
++            record = InvocationRecord(
++                command=cli,
++                args=args,
++                input=input,
++                exit_code=exit_code,
++                output=result.output,
++                exception=exception,
++            )
++            for rec_list in self._invocation_records:
++                rec_list.append(record)
++
++        return result
++
++    @contextlib.contextmanager
++    def record_invocations(self) -> cabc.Generator[list[InvocationRecord]]:
++        """A context manager that records all calls to :meth:`invoke` made
++        within its block into an ordered list of :class:`InvocationRecord`
++        objects.
++
++        .. versionadded:: 8.4.0
++        """
++        history: list[InvocationRecord] = []
++        if self._invocation_records is None:
++            self._invocation_records = []
++        self._invocation_records.append(history)
++        try:
++            yield history
++        finally:
++            self._invocation_records.pop()
++            if not self._invocation_records:
++                self._invocation_records = None
++
++    def assert_success(self, result: Result | InvocationRecord, *, message: str | None = None) -> None:
++        """Asserts that a given invocation result succeeded (exit code 0).
++
++        .. versionadded:: 8.4.0
++        """
++        if result.exit_code != 0:
++            prefix = f"{message}: " if message else ""
++            args_repr = getattr(result, "args", ())
++            exc_repr = f"\nException: {result.exception!r}" if getattr(result, "exception", None) else ""
++            raise AssertionError(
++                f"{prefix}Invocation failed with exit code {result.exit_code} (expected 0).\n"
++                f"Arguments: {args_repr}\n"
++                f"Output:\n{result.output}{exc_repr}"
++            )
++
++    def assert_failure(
++        self,
++        result: Result | InvocationRecord,
++        *,
++        exit_code: int | None = None,
++        message: str | None = None,
++    ) -> None:
++        """Asserts that a given invocation result failed (non-zero exit code,
++        or matching a specific *exit_code*).
++
++        .. versionadded:: 8.4.0
++        """
++        failed = False
++        if exit_code is not None:
++            if result.exit_code != exit_code:
++                failed = True
++                expected_str = f"exit code {exit_code}"
++            else:
++                expected_str = f"exit code {exit_code}"
++        else:
++            if result.exit_code == 0:
++                failed = True
++                expected_str = "non-zero exit code"
++            else:
++                expected_str = "non-zero exit code"
++
++        if failed:
++            prefix = f"{message}: " if message else ""
++            args_repr = getattr(result, "args", ())
++            exc_repr = f"\nException: {result.exception!r}" if getattr(result, "exception", None) else ""
++            raise AssertionError(
++                f"{prefix}Invocation exit code was {result.exit_code} (expected {expected_str}).\n"
++                f"Arguments: {args_repr}\n"
++                f"Output:\n{result.output}{exc_repr}"
++            )
++
+     @contextlib.contextmanager
+     def isolated_filesystem(
+         self, temp_dir: str | os.PathLike[str] | None = None

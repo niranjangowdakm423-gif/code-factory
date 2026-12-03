@@ -1,0 +1,30 @@
+{
+  "task_id": "click-composite-key-value-type",
+  "axis": "type_system",
+  "title": "Add KeyValueParamType for parsing structured key-value pair parameters",
+  "behavioral_summary": "Introduces a new `KeyValueParamType` (or `key_value` type alias/factory) in `click.types` that parses strings formatted as 'key=value' (or customizable delimiters/separators) into Python dictionaries or list of tuples. CLI authors frequently need to accept arbitrary metadata, environment overrides, or config labels directly from the command line without manual string splitting and validation.",
+  "target_files": [
+    "src/click/types.py",
+    "src/click/__init__.py"
+  ],
+  "new_public_symbols": [
+    "KeyValueParamType"
+  ],
+  "public_api_contract": "class KeyValueParamType(ParamType):\n    def __init__(self, value_type: t.Optional[ParamType] = None, key_type: t.Optional[ParamType] = None, pair_separator: str = ',', kv_separator: str = '=', multiple_values: bool = False):\n        ... - value_type and key_type default to StringParamType if None.\n        - pair_separator separates multiple pairs if multiple_values=True.\n        - kv_separator separates key from value (default '=').\n        - multiple_values: if True, returns a dict or list of tuples; if False and multiple pairs are given, raises BadParameter.\n    def convert(self, value: t.Any, param: t.Optional[Parameter], ctx: t.Optional[Context]) -> t.Union[t.Dict[t.Any, t.Any], t.List[t.Tuple[t.Any, t.Any]]]:\n        ... - Raises BadParameter if parsing fails or types fail to convert.",
+  "edge_cases": [
+    "Duplicate keys in key-value mapping (last one wins or raises BadParameter based on configuration/default behavior).",
+    "Empty string input or missing key/value around the kv_separator (e.g. '=value' or 'key=').",
+    "Custom separators (e.g., pair_separator=';', kv_separator=':') for complex command-line dialects.",
+    "Nesting value conversion with other ParamTypes like IntParamType or Choice for strict validation."
+  ],
+  "acceptance_criteria": [
+    "Successfully parses well-formed 'key=value' arguments into dictionaries.",
+    "Handles custom `kv_separator` and `pair_separator` correctly.",
+    "Raises a clear `BadParameter` exception with helpful guidance when key or value type conversion fails or syntax is invalid.",
+    "Integrates seamlessly with Click's help system, metavar generation, and standard option/argument parsing."
+  ],
+  "regression_test_files": [
+    "tests/test_options.py"
+  ],
+  "difficulty": "medium"
+}

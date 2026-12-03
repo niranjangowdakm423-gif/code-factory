@@ -1,0 +1,34 @@
+{
+  "task_id": "click-group-lifecycle-hooks",
+  "axis": "group_lifecycle",
+  "title": "Add Pre- and Post-Execution Lifecycle Hooks to Command Groups",
+  "behavioral_summary": "Introduces declarative pre-execution and post-execution hooks (callback handlers) on Click `Group` objects that execute automatically around subcommand invocation. CLI authors frequently need to enforce shared setup, resource initialization, authentication checks, or teardown logic across all subcommands in a group without boilerplate wrapping or manually duplicating code inside every subcommand.",
+  "target_files": [
+    "src/click/core.py",
+    "src/click/decorators.py"
+  ],
+  "new_public_symbols": [
+    "Group.before_invoke",
+    "Group.after_invoke",
+    "group(before_invoke=..., after_invoke=...)"
+  ],
+  "public_api_contract": "Add `before_invoke: t.Optional[t.Callable[..., t.Any]] = None` and `after_invoke: t.Optional[t.Callable[..., t.Any]] = None` parameters to `Group.__init__` and the `@click.group()` decorator. When a subcommand is invoked under a group, `before_invoke(ctx)` is called immediately after context setup and option parsing for the group, but before the subcommand's callback or invocation takes place. If `before_invoke` raises an exception, command execution halts and the exception propagates normally. Once the subcommand completes successfully (or even if it raises an exception, or only on success depending on design—let's specify it runs after normal completion or via a try/finally block, or specifically `after_invoke(ctx)` runs after successful subcommand execution, matching standard lifecycle hooks), `after_invoke(ctx)` is invoked. Both hook functions accept the current `Context` object `ctx` as their primary argument (matching existing Click callback conventions like `invoke_without_command`).",
+  "edge_cases": [
+    "Nested groups with hooks: parent group before_invoke, child group before_invoke, subcommand execution, child group after_invoke, parent group after_invoke.",
+    "A before_invoke hook raises an exception (e.g. click.UsageError or BadParameter), ensuring subcommand and after_invoke hooks are skipped.",
+    "Group invoke_without_command=True runs before_invoke when the group itself is invoked directly without subcommands.",
+    "Hooks interacting with custom Context objects and shared object state via ctx.obj or ctx.meta."
+  ],
+  "acceptance_criteria": [
+    "A Group instantiated with `before_invoke=my_func` calls `my_func(ctx)` before running any registered subcommand.",
+    "A Group instantiated with `after_invoke=my_func` calls `my_func(ctx)` after running any registered subcommand.",
+    "The `@click.group(before_invoke=..., after_invoke=...)` decorator correctly forwards these callables to the underlying `Group` instance.",
+    "Nested groups correctly execute their respective hooks in hierarchical order (outer-to-inner for before_invoke, inner-to-outer for after_invoke)."
+  ],
+  "regression_test_files": [
+    "tests/test_commands.py",
+    "tests/test_command_decorators.py",
+    "tests/test_context.py"
+  ],
+  "difficulty": "medium"
+}

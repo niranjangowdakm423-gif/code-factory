@@ -1,0 +1,238 @@
+{
+  "repo_name": "pallets/click",
+  "base_tag": "8.5.1",
+  "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "llm_provider": "gemini",
+  "llm_model": "gemini-3.5-flash-lite",
+  "total_llm_calls": 14,
+  "total_prompt_tokens": 566965,
+  "total_completion_tokens": 33165,
+  "tasks": [
+    {
+      "task_id": "click-mutually-exclusive-options",
+      "title": "Mutually Exclusive Option Groups",
+      "axis": "option_semantics",
+      "target_files": [
+        "src/click/core.py",
+        "src/click/decorators.py",
+        "src/click/exceptions.py"
+      ],
+      "fail_to_pass_count": 6,
+      "pass_to_pass_count": 0,
+      "repair_attempts": 5,
+      "local_precheck_passed": false,
+      "nop_result": null,
+      "oracle_result": null,
+      "mutation_report": null,
+      "package_dir": "outputs/tasks/click-mutually-exclusive-options"
+    },
+    {
+      "task_id": "click-composite-key-value-type",
+      "title": "Add KeyValueParamType for parsing structured key-value pair parameters",
+      "axis": "type_system",
+      "target_files": [
+        "src/click/types.py",
+        "src/click/__init__.py"
+      ],
+      "fail_to_pass_count": 8,
+      "pass_to_pass_count": 676,
+      "repair_attempts": 4,
+      "local_precheck_passed": true,
+      "nop_result": null,
+      "oracle_result": null,
+      "mutation_report": {
+        "task_id": "click-composite-key-value-type",
+        "total_mutants": 5,
+        "killed_mutants": 3,
+        "kill_rate": 60.0,
+        "mutants": [
+          {
+            "mutant_id": "click-composite-key-value-type-m1",
+            "file_path": "src/click/types.py",
+            "line_number": 1338,
+            "description": "Negate if-condition at line 1338",
+            "killed": true,
+            "exit_code": 1
+          },
+          {
+            "mutant_id": "click-composite-key-value-type-m2",
+            "file_path": "src/click/types.py",
+            "line_number": 1343,
+            "description": "Replace return value with None at line 1343",
+            "killed": true,
+            "exit_code": 1
+          },
+          {
+            "mutant_id": "click-composite-key-value-type-m3",
+            "file_path": "src/click/types.py",
+            "line_number": 1349,
+            "description": "Negate if-condition at line 1349",
+            "killed": false,
+            "exit_code": 0
+          },
+          {
+            "mutant_id": "click-composite-key-value-type-m4",
+            "file_path": "src/click/types.py",
+            "line_number": 1351,
+            "description": "Replace return value with None at line 1351",
+            "killed": false,
+            "exit_code": 0
+          },
+          {
+            "mutant_id": "click-composite-key-value-type-m5",
+            "file_path": "src/click/types.py",
+            "line_number": 1359,
+            "description": "Negate if-condition at line 1359",
+            "killed": true,
+            "exit_code": 1
+          }
+        ]
+      },
+      "package_dir": "outputs/tasks/click-composite-key-value-type"
+    },
+    {
+      "task_id": "click-group-lifecycle-hooks",
+      "title": "Add Pre- and Post-Execution Lifecycle Hooks to Command Groups",
+      "axis": "group_lifecycle",
+      "target_files": [
+        "src/click/core.py",
+        "src/click/decorators.py"
+      ],
+      "fail_to_pass_count": 6,
+      "pass_to_pass_count": 143,
+      "repair_attempts": 1,
+      "local_precheck_passed": true,
+      "nop_result": null,
+      "oracle_result": null,
+      "mutation_report": {
+        "task_id": "click-group-lifecycle-hooks",
+        "total_mutants": 5,
+        "killed_mutants": 0,
+        "kill_rate": 0.0,
+        "mutants": [
+          {
+            "mutant_id": "click-group-lifecycle-hooks-m1",
+            "file_path": "src/click/core.py",
+            "line_number": 2101,
+            "description": "Negate if-condition at line 2101",
+            "killed": false,
+            "exit_code": 0
+          },
+          {
+            "mutant_id": "click-group-lifecycle-hooks-m2",
+            "file_path": "src/click/core.py",
+            "line_number": 2109,
+            "description": "Negate if-condition at line 2109",
+            "killed": false,
+            "exit_code": 0
+          },
+          {
+            "mutant_id": "click-group-lifecycle-hooks-m3",
+            "file_path": "src/click/core.py",
+            "line_number": 2062,
+            "description": "Negate if-condition at line 2062",
+            "killed": false,
+            "exit_code": 0
+          },
+          {
+            "mutant_id": "click-group-lifecycle-hooks-m4",
+            "file_path": "src/click/core.py",
+            "line_number": 2073,
+            "description": "Replace return value with None at line 2073",
+            "killed": false,
+            "exit_code": 0
+          },
+          {
+            "mutant_id": "click-group-lifecycle-hooks-m5",
+            "file_path": "src/click/core.py",
+            "line_number": 2101,
+            "description": "Invert comparison operator at line 2101",
+            "killed": false,
+            "exit_code": 0
+          }
+        ]
+      },
+      "package_dir": "outputs/tasks/click-group-lifecycle-hooks"
+    },
+    {
+      "task_id": "click-categorized-option-help",
+      "title": "Categorized and Sectioned Option Help Groups",
+      "axis": "help_diagnostics",
+      "target_files": [
+        "src/click/core.py",
+        "src/click/formatting.py"
+      ],
+      "fail_to_pass_count": 0,
+      "pass_to_pass_count": 0,
+      "repair_attempts": 5,
+      "local_precheck_passed": false,
+      "nop_result": null,
+      "oracle_result": null,
+      "mutation_report": null,
+      "package_dir": "outputs/tasks/click-categorized-option-help"
+    },
+    {
+      "task_id": "click-cli-runner-recording-assertions",
+      "title": "Structured Invocation Recording and Snapshot Assertions in CliRunner",
+      "axis": "completion_testing",
+      "target_files": [
+        "src/click/testing.py"
+      ],
+      "fail_to_pass_count": 9,
+      "pass_to_pass_count": 45,
+      "repair_attempts": 0,
+      "local_precheck_passed": true,
+      "nop_result": null,
+      "oracle_result": null,
+      "mutation_report": {
+        "task_id": "click-cli-runner-recording-assertions",
+        "total_mutants": 5,
+        "killed_mutants": 5,
+        "kill_rate": 100.0,
+        "mutants": [
+          {
+            "mutant_id": "click-cli-runner-recording-assertions-m1",
+            "file_path": "src/click/testing.py",
+            "line_number": 256,
+            "description": "Negate if-condition at line 256",
+            "killed": true,
+            "exit_code": 1
+          },
+          {
+            "mutant_id": "click-cli-runner-recording-assertions-m2",
+            "file_path": "src/click/testing.py",
+            "line_number": 264,
+            "description": "Replace return value with None at line 264",
+            "killed": true,
+            "exit_code": 1
+          },
+          {
+            "mutant_id": "click-cli-runner-recording-assertions-m3",
+            "file_path": "src/click/testing.py",
+            "line_number": 778,
+            "description": "Negate if-condition at line 778",
+            "killed": true,
+            "exit_code": 1
+          },
+          {
+            "mutant_id": "click-cli-runner-recording-assertions-m4",
+            "file_path": "src/click/testing.py",
+            "line_number": 790,
+            "description": "Replace return value with None at line 790",
+            "killed": true,
+            "exit_code": 1
+          },
+          {
+            "mutant_id": "click-cli-runner-recording-assertions-m5",
+            "file_path": "src/click/testing.py",
+            "line_number": 801,
+            "description": "Negate if-condition at line 801",
+            "killed": true,
+            "exit_code": 1
+          }
+        ]
+      },
+      "package_dir": "outputs/tasks/click-cli-runner-recording-assertions"
+    }
+  ]
+}

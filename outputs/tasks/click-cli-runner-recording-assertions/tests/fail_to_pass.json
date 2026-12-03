@@ -1,0 +1,11 @@
+[
+  "tests/test_feature.py::test_assert_success_happy_path",
+  "tests/test_feature.py::test_assert_success_failure_raises",
+  "tests/test_feature.py::test_assert_failure_happy_path",
+  "tests/test_feature.py::test_assert_failure_unexpected_success",
+  "tests/test_feature.py::test_record_invocations_basic",
+  "tests/test_feature.py::test_record_invocations_nesting",
+  "tests/test_feature.py::test_record_invocations_outside_is_empty",
+  "tests/test_feature.py::test_record_invocations_with_exceptions",
+  "tests/test_feature.py::test_invocation_record_repr"
+]
