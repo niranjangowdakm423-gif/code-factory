@@ -1,0 +1,90 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..0db1e28 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -19,6 +19,7 @@ from .decorators import argument as argument
+ from .decorators import command as command
+ from .decorators import confirmation_option as confirmation_option
+ from .decorators import custom_version_option as custom_version_option
++from .decorators import envvar_prefix as envvar_prefix
+ from .decorators import group as group
+ from .decorators import help_option as help_option
+ from .decorators import make_pass_decorator as make_pass_decorator
+diff --git a/src/click/decorators.py b/src/click/decorators.py
+index 0c7b6c4..e3a8ce2 100644
+--- a/src/click/decorators.py
++++ b/src/click/decorators.py
+@@ -247,6 +247,13 @@ def command(
+ 
+         cmd = cls(name=cmd_name, callback=f, params=params, **attrs)
+         cmd.__doc__ = f.__doc__
++
++        if hasattr(f, "__click_envvar_prefixes__"):
++            for pfx, sep, xform, ovr in reversed(f.__click_envvar_prefixes__):
++                decorator_fn = envvar_prefix(pfx, separator=sep, transform=xform, override=ovr)
++                cmd = decorator_fn(cmd)
++            del f.__click_envvar_prefixes__
++
+         return cmd
+ 
+     if func is not None:
+@@ -623,3 +630,59 @@ def help_option(*param_decls: str, **kwargs: t.Any) -> t.Callable[[FC], FC]:
+     kwargs.setdefault("callback", show_help)
+ 
+     return option(*param_decls, **kwargs)
++
++
++def envvar_prefix(
++    prefix: str,
++    separator: str = "_",
++    transform: t.Callable[[str], str] = lambda x: x.upper(),
++    override: bool = False,
++) -> t.Callable[[t.Union[Command, t.Callable[..., t.Any]]], Command]:
++    """Decorator that automatically assigns standardized environment variable names
++    to all options on a command or group based on a shared prefix.
++
++    :param prefix: The string prefix to prepend to environment variable names.
++    :param separator: The string separator placed between the prefix and option name.
++    :param transform: A callable that transforms the extracted option name string.
++    :param override: If True, overwrites any envvar already explicitly set.
++    """
++
++    def process_command(cmd: Command) -> Command:
++        for param in cmd.params:
++            if not isinstance(param, Option):
++                continue
++            if param.envvar is not None and not override:
++                continue
++
++            candidate = None
++            for opt in param.opts:
++                if opt.startswith("--"):
++                    candidate = opt.lstrip("-")
++                    break
++            if candidate is None:
++                for opt in param.secondary_opts:
++                    if opt.startswith("--"):
++                        candidate = opt.lstrip("-")
++                        break
++            if candidate is None:
++                for opt in param.opts + param.secondary_opts:
++                    if opt.startswith("-"):
++                        candidate = opt.lstrip("-")
++                        break
++
++            if candidate is not None:
++                transformed = transform(candidate)
++                param.envvar = f"{prefix}{separator}{transformed}"
++
++        return cmd
++
++    def decorator(target: t.Union[Command, t.Callable[..., t.Any]]) -> Command:
++        if isinstance(target, Command):
++            return process_command(target)
++        else:
++            if not hasattr(target, "__click_envvar_prefixes__"):
++                target.__click_envvar_prefixes__ = []  # type: ignore
++            target.__click_envvar_prefixes__.append((prefix, separator, transform, override))  # type: ignore
++            return target  # type: ignore
++
++    return decorator

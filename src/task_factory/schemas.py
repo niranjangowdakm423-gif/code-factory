@@ -21,12 +21,14 @@ class VariationAxis(str, Enum):
 AXIS_DESCRIPTIONS: dict[VariationAxis, dict[str, Any]] = {
     VariationAxis.OPTION_SEMANTICS: {
         "label": "Core Parameter & Option Semantics",
-        "primary_files": ["src/click/core.py", "src/click/decorators.py", "src/click/parser.py"],
-        "regression_tests": ["tests/test_options.py", "tests/test_arguments.py", "tests/test_parser.py"],
+        "primary_files": ["src/click/decorators.py", "src/click/__init__.py"],
+        "regression_tests": ["tests/test_options.py", "tests/test_command_decorators.py"],
         "guidance": (
-            "Introduce a new behavioral rule for Click Option/Argument/Parameter handling "
-            "(e.g., conditional/mutual constraints, deprecation/alias policies, value-source "
-            "precedence, or structured multi-value validation)."
+            "Introduce a new public option-semantics decorator in `src/click/decorators.py` "
+            "(and export it in `src/click/__init__.py`) built cleanly on Click's public Command/Option/Context APIs "
+            "(e.g., declarative option constraint/validation decorator, deprecated-option decorator with warning/replacement, "
+            "or scoped environment-variable prefix decorator for command options). "
+            "Keep target_files strictly to `src/click/decorators.py` and `src/click/__init__.py`."
         ),
     },
     VariationAxis.TYPE_SYSTEM: {
@@ -51,12 +53,14 @@ AXIS_DESCRIPTIONS: dict[VariationAxis, dict[str, Any]] = {
     },
     VariationAxis.HELP_DIAGNOSTICS: {
         "label": "Help Formatting, Exceptions & Terminal Output",
-        "primary_files": ["src/click/formatting.py", "src/click/core.py", "src/click/exceptions.py"],
-        "regression_tests": ["tests/test_formatting.py", "tests/test_basic.py", "tests/test_termui.py"],
+        "primary_files": ["src/click/formatting.py", "src/click/exceptions.py"],
+        "regression_tests": ["tests/test_formatting.py", "tests/test_basic.py"],
         "guidance": (
-            "Introduce a new help-formatting, option-grouping, or error-diagnostics feature "
-            "(e.g., categorized/sectioned help output, custom usage/hint rendering, or "
-            "structured did-you-mean / error detail formatting)."
+            "Introduce a new help-formatting capability in `HelpFormatter` (`src/click/formatting.py`) "
+            "(e.g., structured tables, bordered callout boxes, aligned key-value definition lists, or "
+            "custom section headers/footers) OR enhanced error-diagnostics in `src/click/exceptions.py` "
+            "(e.g., structured error hints, suggestion formatting, or JSON error serialization). "
+            "Keep target_files focused on formatting.py and/or exceptions.py."
         ),
     },
     VariationAxis.COMPLETION_TESTING: {

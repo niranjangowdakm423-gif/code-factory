@@ -1,0 +1,27 @@
+{
+  "task_id": "click-structured-dl-columns",
+  "axis": "help_diagnostics",
+  "title": "Add Multi-Column Definition List Support to HelpFormatter",
+  "behavioral_summary": "Introduces robust multi-column alignment and padded formatting support to `HelpFormatter` definition lists (`write_dl`), allowing CLI developers to format complex configuration listings, status tables, or multi-column options neatly aligned with customizable column widths and padding. This bridges a key gap in Click's formatting subsystem where complex command outputs or custom sub-help screens require precise columnar definition alignments.",
+  "target_files": [
+    "src/click/formatting.py"
+  ],
+  "new_public_symbols": [],
+  "public_api_contract": "Extend `HelpFormatter.write_dl(rows, col_max=30, col_spacing=2, ncols=2)` where `rows` is an iterable of tuples or lists of strings representing cells per row, supporting arbitrary column counts (`ncols`), configurable maximum column width (`col_max`), and column spacing (`col_spacing`). If a row has fewer items than `ncols`, missing cells are treated as empty strings. Maintains 100% backward compatibility with standard 2-tuple `(term, help)` usage.",
+  "edge_cases": [
+    "Rows containing fewer items than `ncols` are padded correctly with empty strings without raising IndexError.",
+    "Rows containing more items than `ncols` wrap or truncate cleanly according to standard cell formatting.",
+    "Extremely long cell values exceeding `col_max` wrap correctly within their designated column width.",
+    "Empty row iterables are handled gracefully by writing nothing or returning safely without formatting errors."
+  ],
+  "acceptance_criteria": [
+    "`HelpFormatter.write_dl` correctly accepts an iterable of multi-item tuples/lists when `ncols` > 2.",
+    "Calculates proper column widths automatically based on terminal constraints and `col_max` limits.",
+    "Outputs properly padded, aligned text suitable for terminal rendering.",
+    "Existing 2-tuple definition lists used across Click commands and tests continue to render identically."
+  ],
+  "regression_test_files": [
+    "tests/test_formatting.py"
+  ],
+  "difficulty": "medium"
+}

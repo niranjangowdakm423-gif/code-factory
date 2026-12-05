@@ -51,13 +51,40 @@ def cmd_run(args: argparse.Namespace) -> int:
         manifest.model_dump_json(indent=2) + "\n", encoding="utf-8"
     )
 
-    # Stage 3: Diverse feature ideation (or load pre-ideated specs)
+    # Load previous validation report if --resume is set
+    prev_passed_by_axis: dict[str, TaskValidationReport] = {}
+    prev_passed_by_id: dict[str, TaskValidationReport] = {}
+    prev_report_path = config.output_dir / "validation_report.json"
+    if args.resume and prev_report_path.exists():
+        try:
+            prev_data = FactoryReport.model_validate_json(
+                prev_report_path.read_text(encoding="utf-8")
+            )
+            for item in prev_data.tasks:
+                if item.local_precheck_passed and Path(item.package_dir).exists():
+                    prev_passed_by_id[item.task_id] = item
+                    prev_passed_by_axis[item.axis] = item
+        except Exception:
+            pass
+
+    # Stage 3: Diverse feature ideation (or load pre-ideated specs, skipping already-passed axes on --resume)
     if args.specs_file:
         raw_specs = json.loads(Path(args.specs_file).read_text(encoding="utf-8"))
         specs = [FeatureSpec.model_validate(item) for item in raw_specs][: config.num_tasks]
         console.print(f"[cyan]Loaded {len(specs)} pre-ideated specs from {args.specs_file}[/cyan]")
     else:
-        specs = ideate_features(llm, manifest, num_tasks=config.num_tasks)
+        from task_factory.schemas import VariationAxis
+
+        specs = []
+        for idx, axis in enumerate(list(VariationAxis)[: config.num_tasks], start=1):
+            if axis.value in prev_passed_by_axis:
+                reused_dir = Path(prev_passed_by_axis[axis.value].package_dir)
+                spec_snap = reused_dir / ".factory_spec.json"
+                if spec_snap.exists():
+                    specs.append(FeatureSpec.model_validate_json(spec_snap.read_text(encoding="utf-8")))
+                    continue
+            console.print(f"[cyan]Ideating task {idx}/{config.num_tasks} [{axis.value}]...[/cyan]")
+            specs.append(ideate_single_axis(llm, manifest, axis, prior_specs=specs))
         (config.output_dir / "ideated_specs.json").write_text(
             json.dumps([s.model_dump() for s in specs], indent=2) + "\n",
             encoding="utf-8",
@@ -77,26 +104,12 @@ def cmd_run(args: argparse.Namespace) -> int:
     harbor_runs_root = config.output_dir / "harbor_runs"
     task_reports: list[TaskValidationReport] = []
 
-    # Load previous validation report if --resume is set
-    prev_passed: dict[str, TaskValidationReport] = {}
-    prev_report_path = config.output_dir / "validation_report.json"
-    if args.resume and prev_report_path.exists():
-        try:
-            prev_data = FactoryReport.model_validate_json(
-                prev_report_path.read_text(encoding="utf-8")
-            )
-            for item in prev_data.tasks:
-                if item.local_precheck_passed and Path(item.package_dir).exists():
-                    prev_passed[item.task_id] = item
-        except Exception:
-            pass
-
     # Stages 4, 5, 6, 7 per task (with automatic re-ideation fallback on axis failure)
     all_seen_specs: list[FeatureSpec] = list(specs)
     for spec in specs:
-        if spec.task_id in prev_passed:
+        if spec.task_id in prev_passed_by_id:
             console.print(f"[green]Reusing already-passed task:[/green] {spec.task_id}")
-            task_reports.append(prev_passed[spec.task_id])
+            task_reports.append(prev_passed_by_id[spec.task_id])
             continue
 
         current_spec = spec

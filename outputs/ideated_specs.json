@@ -1,32 +1,32 @@
 [
   {
-    "task_id": "click-mutually-exclusive-options",
+    "task_id": "click-deprecated-option",
     "axis": "option_semantics",
-    "title": "Mutually Exclusive Option Groups",
-    "behavioral_summary": "Adds built-in support for mutually exclusive option groups via an 'exclusive' parameter or group coordinator in Click options. CLI authors frequently need to ensure that users do not pass conflicting flags (e.g., '--json' and '--yaml') simultaneously, and this feature automatically validates exclusivity and formats clean error messages.",
+    "title": "Add `@click.deprecated_option` decorator for graceful option deprecation warnings and aliases",
+    "behavioral_summary": "Introduces a new decorator `@click.deprecated_option` in decorators.py (and exported in __init__.py) that allows CLI developers to mark specific options as deprecated. When a user passes the deprecated option, Click prints a warning message to stderr informing them of the deprecation and suggesting a replacement option, while maintaining backwards compatibility by correctly mapping the value to the destination parameter.",
     "target_files": [
-      "src/click/core.py",
       "src/click/decorators.py",
-      "src/click/exceptions.py"
+      "src/click/__init__.py"
     ],
     "new_public_symbols": [
-      "MutuallyExclusiveOptionError"
+      "deprecated_option"
     ],
-    "public_api_contract": "Add an 'exclusive' parameter (string or collection identifier, or boolean grouping mechanism) to click.option or an explicit MutuallyExclusiveGroup helper. When multiple options belonging to the same exclusive group are provided by the user on the command line, Click raises a MutuallyExclusiveOptionError (subclassing UsageError) detailing which options cannot be used together. The error message clearly lists the conflicting options and prevents command execution.",
+    "public_api_contract": "Signature: click.deprecated_option(*param_decls, help=None, replacement=None, version=None, **attrs)\n- param_decls: Option flags (e.g. '--old-flag', '-o')\n- help: Optional help string for the option (defaults to mentioning deprecation if None)\n- replacement: Optional string indicating the recommended replacement option or argument\n- version: Optional version string when the option is scheduled for removal\n- **attrs: Additional keyword arguments passed directly to click.option\nBehavior: Wraps click.option with a custom callback/processor that checks if the option was provided by the user. If provided, prints a warning to click.get_text_stderr() (formatted as 'Warning: Option --old-flag is deprecated.' plus replacement/version hints if provided) before assigning the value.",
     "edge_cases": [
-      "Passing only one option from an exclusive group works correctly.",
-      "Passing none of the options in an exclusive group works correctly unless they are marked required=True.",
-      "Passing two or more options from the same exclusive group triggers MutuallyExclusiveOptionError.",
-      "Options in different exclusive groups or non-exclusive options do not interfere with each other."
+      "Option is not provided by the user: no warning is printed and default values apply normally.",
+      "Option is provided multiple times (if multiple=True): the warning should be printed only once per invocation or on every use as appropriate, ensuring clean log output.",
+      "Replacement and version are both provided vs. neither provided: warning message adapts correctly to include both details.",
+      "Interaction with prompt and envvars: when value is resolved via envvar or prompt, deprecation warning triggers appropriately if the option is active."
     ],
     "acceptance_criteria": [
-      "Defining two options with the same exclusive group identifier causes Click to reject invocations supplying both with a clean UsageError/MutuallyExclusiveOptionError.",
-      "Help text or info dict accurately reflects exclusivity constraints if applicable.",
-      "100% backward compatibility with all existing Click tests and parameter definitions.",
-      "Comprehensive unit tests in test_options.py verify valid, invalid, and edge-case invocations."
+      "Calling a CLI with an option defined via `@click.deprecated_option` prints a clear warning message to stderr.",
+      "The warning message incorporates the option name, the optional replacement suggestion, and the removal version if specified.",
+      "The deprecated option correctly parses and passes its value through to the underlying command callback function.",
+      "`click.deprecated_option` is exported at the top-level package in `src/click/__init__.py` and fully integrated with standard Click option decorators."
     ],
     "regression_test_files": [
-      "tests/test_options.py"
+      "tests/test_options.py",
+      "tests/test_command_decorators.py"
     ],
     "difficulty": "medium"
   },
@@ -95,33 +95,29 @@
     "difficulty": "medium"
   },
   {
-    "task_id": "click-categorized-option-help",
+    "task_id": "click-structured-dl-columns",
     "axis": "help_diagnostics",
-    "title": "Categorized and Sectioned Option Help Groups",
-    "behavioral_summary": "Introduces support for grouping and categorizing options in command help output under custom section headings. CLI authors with complex commands often have dozens of options and need to organize them logically into user-defined categories (e.g., 'Authentication', 'Output Formatting', 'Advanced') rather than a single flat list.",
+    "title": "Add Multi-Column Definition List Support to HelpFormatter",
+    "behavioral_summary": "Introduces robust multi-column alignment and padded formatting support to `HelpFormatter` definition lists (`write_dl`), allowing CLI developers to format complex configuration listings, status tables, or multi-column options neatly aligned with customizable column widths and padding. This bridges a key gap in Click's formatting subsystem where complex command outputs or custom sub-help screens require precise columnar definition alignments.",
     "target_files": [
-      "src/click/core.py",
       "src/click/formatting.py"
     ],
-    "new_public_symbols": [
-      "OptionCategory"
-    ],
-    "public_api_contract": "Add an optional 'category' parameter (str or None, default None) to click.option and click.Option. When specified, options are grouped into separate titled sections in the generated help output, appearing after the default 'Options:' section (or in a deterministic sorted order if multiple categories are defined). A helper or class 'OptionCategory' can optionally be used or string labels are accepted directly.",
+    "new_public_symbols": [],
+    "public_api_contract": "Extend `HelpFormatter.write_dl(rows, col_max=30, col_spacing=2, ncols=2)` where `rows` is an iterable of tuples or lists of strings representing cells per row, supporting arbitrary column counts (`ncols`), configurable maximum column width (`col_max`), and column spacing (`col_spacing`). If a row has fewer items than `ncols`, missing cells are treated as empty strings. Maintains 100% backward compatibility with standard 2-tuple `(term, help)` usage.",
     "edge_cases": [
-      "Commands mixing categorized and uncategorized options correctly place uncategorized options in the standard 'Options' section.",
-      "Help formatting maintains correct indentation, option alignment, and wrapping across multiple option categories.",
-      "Empty categories (if options are conditionally hidden) do not produce empty section headings in help output.",
-      "Option categories work seamlessly with custom command help formatters and subcommand inheritance."
+      "Rows containing fewer items than `ncols` are padded correctly with empty strings without raising IndexError.",
+      "Rows containing more items than `ncols` wrap or truncate cleanly according to standard cell formatting.",
+      "Extremely long cell values exceeding `col_max` wrap correctly within their designated column width.",
+      "Empty row iterables are handled gracefully by writing nothing or returning safely without formatting errors."
     ],
     "acceptance_criteria": [
-      "Defining @click.option('--token', category='Authentication') renders a dedicated 'Authentication:' section in the command help output.",
-      "Multiple options sharing the same category name are grouped together under a single section heading.",
-      "Uncategorized options continue to be listed under the standard 'Options' section without breaking backwards compatibility.",
-      "Comprehensive unit tests verify category ordering, help output structure, and integration with existing option decorators."
+      "`HelpFormatter.write_dl` correctly accepts an iterable of multi-item tuples/lists when `ncols` > 2.",
+      "Calculates proper column widths automatically based on terminal constraints and `col_max` limits.",
+      "Outputs properly padded, aligned text suitable for terminal rendering.",
+      "Existing 2-tuple definition lists used across Click commands and tests continue to render identically."
     ],
     "regression_test_files": [
-      "tests/test_formatting.py",
-      "tests/test_options.py"
+      "tests/test_formatting.py"
     ],
     "difficulty": "medium"
   },

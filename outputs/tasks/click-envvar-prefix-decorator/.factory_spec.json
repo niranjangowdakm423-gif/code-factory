@@ -1,0 +1,31 @@
+{
+  "task_id": "click-envvar-prefix-decorator",
+  "axis": "option_semantics",
+  "title": "Add @click.envvar_prefix Decorator for Command Options",
+  "behavioral_summary": "Introduces a new `@click.envvar_prefix` decorator that automatically assigns standardized environment variable names (e.g. `PREFIX_OPTION_NAME`) to all options on a command or group based on a shared prefix. CLI authors frequently build tools that need to support environment variables for all configuration options following a strict convention without manually repeating `envvar='...'` on every single option definition.",
+  "target_files": [
+    "src/click/decorators.py",
+    "src/click/__init__.py"
+  ],
+  "new_public_symbols": [
+    "envvar_prefix"
+  ],
+  "public_api_contract": "Decorator `@click.envvar_prefix(prefix: str, separator: str = '_', transform: t.Callable[[str], str] = lambda x: x.upper(), override: bool = False)` in `src/click.decorators` (and exported in `src/click`). When applied to a Click Command or Group, it inspects all option parameters attached to the command. For any option that does not already have an explicit `envvar` set (or if `override=True`), it assigns an environment variable name constructed as `{prefix}{separator}{option_name}`, where `option_name` is derived from the option's primary long name (stripping leading dashes) or short name, transformed using `transform` (defaulting to uppercase).",
+  "edge_cases": [
+    "Options that already have an explicit `envvar` defined are left untouched unless `override=True` is passed.",
+    "Options without long names (e.g., short-only options) use their short name character for environment variable generation.",
+    "Arguments are ignored by the decorator, as environment variable prefixes apply specifically to options.",
+    "Custom transforms (e.g., lowercasing or custom string manipulation) and custom separators function correctly."
+  ],
+  "acceptance_criteria": [
+    "Applying `@click.envvar_prefix('MYAPP')` to a command correctly populates `envvar` for all options lacking one.",
+    "Explicitly set `envvar` attributes on individual options are preserved when `override=False` (the default).",
+    "Setting `override=True` replaces existing option `envvar` settings with the generated prefix format.",
+    "The decorator is successfully imported from `click` and works seamlessly on both `@click.command()` and `@click.group()` decorated functions."
+  ],
+  "regression_test_files": [
+    "tests/test_options.py",
+    "tests/test_command_decorators.py"
+  ],
+  "difficulty": "medium"
+}

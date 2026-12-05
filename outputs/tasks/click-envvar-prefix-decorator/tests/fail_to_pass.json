@@ -1,0 +1,9 @@
+[
+  "tests/test_feature.py::test_envvar_prefix_basic_and_short_options",
+  "tests/test_feature.py::test_envvar_prefix_override_false_preserves_explicit",
+  "tests/test_feature.py::test_envvar_prefix_override_true_overwrites_explicit",
+  "tests/test_feature.py::test_envvar_prefix_custom_separator_and_transform",
+  "tests/test_feature.py::test_envvar_prefix_on_click_group_and_subcommands",
+  "tests/test_feature.py::test_envvar_prefix_ignores_arguments",
+  "tests/test_feature.py::test_envvar_prefix_applied_directly_to_command_object"
+]

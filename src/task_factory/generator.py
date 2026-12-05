@@ -331,20 +331,29 @@ def _run_local_precheck(
                 "NOP pre-check failed: tests/test_feature.py PASSED on unpatched base_commit! "
                 "Every feature test must fail before the patch is applied.",
             )
-        passed_on_nop = [
-            line.strip()
-            for line in nop_feat.stdout.splitlines()
-            if " PASSED" in line and "tests/test_feature.py::" in line
-        ]
-        if passed_on_nop:
+        # Partition tests/test_feature.py into true fail_to_pass vs pass_to_pass
+        # (e.g., if a default/disabled-mode test passes on both unpatched and patched).
+        passed_on_nop_set: set[str] = set()
+        for line in nop_feat.stdout.splitlines():
+            if " PASSED" in line and "tests/test_feature.py::" in line:
+                node_id = line.strip().split(" PASSED")[0].strip()
+                passed_on_nop_set.add(node_id)
+
+        true_fail_to_pass = [nid for nid in fail_to_pass if nid not in passed_on_nop_set]
+        if len(true_fail_to_pass) < 4:
             return (
                 False,
                 solution_patch,
-                fail_to_pass,
+                true_fail_to_pass,
                 pass_to_pass,
-                "NOP pre-check failed: some feature tests already passed on unpatched repo:\n"
-                + "\n".join(passed_on_nop),
+                f"NOP pre-check failed: only {len(true_fail_to_pass)} feature tests failed on unpatched repo "
+                f"(need at least 4). Already passing on nop:\n" + "\n".join(sorted(passed_on_nop_set)),
             )
+        fail_to_pass = true_fail_to_pass
+        # Keep any passing-on-nop tests as additional regression checks in pass_to_pass
+        for extra_p2p in sorted(passed_on_nop_set):
+            if extra_p2p not in pass_to_pass:
+                pass_to_pass.append(extra_p2p)
 
         nop_reg = run_pytest(["-q", "--tb=short", *reg_files])
         if nop_reg.returncode != 0:

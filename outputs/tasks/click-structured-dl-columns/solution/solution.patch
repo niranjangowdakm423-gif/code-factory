@@ -1,0 +1,125 @@
+diff --git a/src/click/formatting.py b/src/click/formatting.py
+index c4aa2de..1f5e226 100644
+--- a/src/click/formatting.py
++++ b/src/click/formatting.py
+@@ -11,21 +11,29 @@ from .parser import _split_opt
+ FORCED_WIDTH: int | None = None
+ 
+ 
+-def measure_table(rows: cabc.Iterable[tuple[str, str]]) -> tuple[int, ...]:
++def measure_table(rows: cabc.Iterable[t.Sequence[str]]) -> tuple[int, ...]:
+     widths: dict[int, int] = {}
+ 
+     for row in rows:
+         for idx, col in enumerate(row):
+             widths[idx] = max(widths.get(idx, 0), term_len(col))
+ 
+-    return tuple(y for x, y in sorted(widths.items()))
++    if not widths:
++        return ()
++
++    return tuple(widths[x] for x in sorted(widths.keys()))
+ 
+ 
+ def iter_rows(
+-    rows: cabc.Iterable[tuple[str, str]], col_count: int
++    rows: cabc.Iterable[t.Sequence[str]], col_count: int
+ ) -> cabc.Iterator[tuple[str, ...]]:
+     for row in rows:
+-        yield row + ("",) * (col_count - len(row))
++        row_seq = list(row)
++        if len(row_seq) < col_count:
++            row_seq.extend([""] * (col_count - len(row_seq)))
++        elif len(row_seq) > col_count:
++            row_seq = row_seq[:col_count]
++        yield tuple(row_seq)
+ 
+ 
+ def wrap_text(
+@@ -228,47 +236,54 @@ class HelpFormatter:
+ 
+     def write_dl(
+         self,
+-        rows: cabc.Iterable[tuple[str, str]],
++        rows: cabc.Iterable[t.Sequence[str]],
+         col_max: int = 30,
+         col_spacing: int = 2,
++        ncols: int = 2,
+     ) -> None:
+         """Writes a definition list into the buffer.  This is how options
+-        and commands are usually formatted.
++        and commands are usually formatted, with support for arbitrary columns.
+ 
+-        :param rows: a list of two item tuples for the terms and values.
+-        :param col_max: the maximum width of the first column.
+-        :param col_spacing: the number of spaces between the first and
+-                            second column.
++        :param rows: an iterable of sequences for the columns.
++        :param col_max: the maximum width of columns.
++        :param col_spacing: the number of spaces between columns.
++        :param ncols: the expected number of columns per row.
+         """
+         rows = list(rows)
+-        widths = measure_table(rows)
+-        if len(widths) != 2:
+-            raise TypeError("Expected two columns for definition list")
+-
+-        first_col = min(widths[0], col_max) + col_spacing
+-
+-        for first, second in iter_rows(rows, len(widths)):
+-            self.write(f"{'':>{self.current_indent}}{first}")
+-            if not second:
+-                self.write("\n")
+-                continue
+-            if term_len(first) <= first_col - col_spacing:
+-                self.write(" " * (first_col - term_len(first)))
+-            else:
+-                self.write("\n")
+-                self.write(" " * (first_col + self.current_indent))
+-
+-            text_width = max(self.width - first_col - 2, 10)
+-            wrapped_text = wrap_text(second, text_width, preserve_paragraphs=True)
+-            lines = wrapped_text.splitlines()
++        if not rows:
++            return
+ 
+-            if lines:
+-                self.write(f"{lines[0]}\n")
++        widths = measure_table(rows)
++        if not widths:
++            return
+ 
+-                for line in lines[1:]:
+-                    self.write(f"{'':>{first_col + self.current_indent}}{line}\n")
+-            else:
+-                self.write("\n")
++        col_count = max(ncols, len(widths))
++
++        col_widths = []
++        for i in range(col_count):
++            w = widths[i] if i < len(widths) else 0
++            col_widths.append(min(w, col_max))
++
++        for row in iter_rows(rows, col_count):
++            self.write(f"{'':>{self.current_indent}}")
++            for i, cell in enumerate(row):
++                is_last = (i == col_count - 1)
++                if is_last:
++                    current_line_len = term_len(self.buffer[-1]) - self.current_indent if self.buffer else 0
++                    text_width = max(self.width - current_line_len - self.current_indent, 10)
++                    wrapped = wrap_text(cell, text_width, preserve_paragraphs=True)
++                    lines = wrapped.splitlines()
++                    if lines:
++                        self.write(f"{lines[0]}\n")
++                        for line in lines[1:]:
++                            indent_len = sum(col_widths[j] + col_spacing for j in range(col_count - 1))
++                            self.write(f"{'':>{indent_len + self.current_indent}}{line}\n")
++                    else:
++                        self.write("\n")
++                else:
++                    col_w = col_widths[i]
++                    padded_cell = f"{cell:<{col_w}}" if term_len(cell) <= col_w else cell[:col_w]
++                    self.write(padded_cell + (" " * col_spacing))
+ 
+     @contextmanager
+     def section(self, name: str) -> cabc.Generator[None]:

@@ -1,0 +1,242 @@
+[
+  {
+    "task_id": "click-cli-runner-recording-assertions",
+    "total_mutants": 5,
+    "killed_mutants": 5,
+    "kill_rate": 100.0,
+    "mutants": [
+      {
+        "mutant_id": "click-cli-runner-recording-assertions-m1",
+        "file_path": "src/click/testing.py",
+        "line_number": 255,
+        "description": "Flip boolean operator (and/or) at line 255",
+        "killed": true,
+        "exit_code": 1
+      },
+      {
+        "mutant_id": "click-cli-runner-recording-assertions-m2",
+        "file_path": "src/click/testing.py",
+        "line_number": 256,
+        "description": "Negate if-condition at line 256",
+        "killed": true,
+        "exit_code": 1
+      },
+      {
+        "mutant_id": "click-cli-runner-recording-assertions-m3",
+        "file_path": "src/click/testing.py",
+        "line_number": 264,
+        "description": "Replace return value with None at line 264",
+        "killed": true,
+        "exit_code": 1
+      },
+      {
+        "mutant_id": "click-cli-runner-recording-assertions-m4",
+        "file_path": "src/click/testing.py",
+        "line_number": 778,
+        "description": "Negate if-condition at line 778",
+        "killed": true,
+        "exit_code": 1
+      },
+      {
+        "mutant_id": "click-cli-runner-recording-assertions-m5",
+        "file_path": "src/click/testing.py",
+        "line_number": 790,
+        "description": "Replace return value with None at line 790",
+        "killed": true,
+        "exit_code": 1
+      }
+    ]
+  },
+  {
+    "task_id": "click-composite-key-value-type",
+    "total_mutants": 5,
+    "killed_mutants": 2,
+    "kill_rate": 40.0,
+    "mutants": [
+      {
+        "mutant_id": "click-composite-key-value-type-m1",
+        "file_path": "src/click/types.py",
+        "line_number": 1326,
+        "description": "Flip boolean constant False at line 1326",
+        "killed": false,
+        "exit_code": 0
+      },
+      {
+        "mutant_id": "click-composite-key-value-type-m2",
+        "file_path": "src/click/types.py",
+        "line_number": 1338,
+        "description": "Negate if-condition at line 1338",
+        "killed": true,
+        "exit_code": 1
+      },
+      {
+        "mutant_id": "click-composite-key-value-type-m3",
+        "file_path": "src/click/types.py",
+        "line_number": 1343,
+        "description": "Replace return value with None at line 1343",
+        "killed": true,
+        "exit_code": 1
+      },
+      {
+        "mutant_id": "click-composite-key-value-type-m4",
+        "file_path": "src/click/types.py",
+        "line_number": 1349,
+        "description": "Negate if-condition at line 1349",
+        "killed": false,
+        "exit_code": 0
+      },
+      {
+        "mutant_id": "click-composite-key-value-type-m5",
+        "file_path": "src/click/types.py",
+        "line_number": 1350,
+        "description": "Replace return value with None at line 1350",
+        "killed": false,
+        "exit_code": 0
+      }
+    ]
+  },
+  {
+    "task_id": "click-envvar-prefix-decorator",
+    "total_mutants": 5,
+    "killed_mutants": 4,
+    "kill_rate": 80.0,
+    "mutants": [
+      {
+        "mutant_id": "click-envvar-prefix-decorator-m1",
+        "file_path": "src/click/decorators.py",
+        "line_number": 251,
+        "description": "Negate if-condition at line 251",
+        "killed": true,
+        "exit_code": 1
+      },
+      {
+        "mutant_id": "click-envvar-prefix-decorator-m2",
+        "file_path": "src/click/decorators.py",
+        "line_number": 639,
+        "description": "Flip boolean constant False at line 639",
+        "killed": false,
+        "exit_code": 0
+      },
+      {
+        "mutant_id": "click-envvar-prefix-decorator-m3",
+        "file_path": "src/click/decorators.py",
+        "line_number": 652,
+        "description": "Negate if-condition at line 652",
+        "killed": true,
+        "exit_code": 1
+      },
+      {
+        "mutant_id": "click-envvar-prefix-decorator-m4",
+        "file_path": "src/click/decorators.py",
+        "line_number": 654,
+        "description": "Negate if-condition at line 654",
+        "killed": true,
+        "exit_code": 1
+      },
+      {
+        "mutant_id": "click-envvar-prefix-decorator-m5",
+        "file_path": "src/click/decorators.py",
+        "line_number": 659,
+        "description": "Negate if-condition at line 659",
+        "killed": true,
+        "exit_code": 1
+      }
+    ]
+  },
+  {
+    "task_id": "click-group-lifecycle-hooks",
+    "total_mutants": 5,
+    "killed_mutants": 4,
+    "kill_rate": 80.0,
+    "mutants": [
+      {
+        "mutant_id": "click-group-lifecycle-hooks-m1",
+        "file_path": "src/click/core.py",
+        "line_number": 2038,
+        "description": "Negate if-condition at line 2038",
+        "killed": true,
+        "exit_code": 1
+      },
+      {
+        "mutant_id": "click-group-lifecycle-hooks-m2",
+        "file_path": "src/click/core.py",
+        "line_number": 2041,
+        "description": "Negate if-condition at line 2041",
+        "killed": true,
+        "exit_code": 1
+      },
+      {
+        "mutant_id": "click-group-lifecycle-hooks-m3",
+        "file_path": "src/click/core.py",
+        "line_number": 2062,
+        "description": "Negate if-condition at line 2062",
+        "killed": true,
+        "exit_code": 1
+      },
+      {
+        "mutant_id": "click-group-lifecycle-hooks-m4",
+        "file_path": "src/click/core.py",
+        "line_number": 2071,
+        "description": "Negate if-condition at line 2071",
+        "killed": true,
+        "exit_code": 1
+      },
+      {
+        "mutant_id": "click-group-lifecycle-hooks-m5",
+        "file_path": "src/click/core.py",
+        "line_number": 2073,
+        "description": "Replace return value with None at line 2073",
+        "killed": false,
+        "exit_code": 0
+      }
+    ]
+  },
+  {
+    "task_id": "click-structured-dl-columns",
+    "total_mutants": 5,
+    "killed_mutants": 2,
+    "kill_rate": 40.0,
+    "mutants": [
+      {
+        "mutant_id": "click-structured-dl-columns-m1",
+        "file_path": "src/click/formatting.py",
+        "line_number": 21,
+        "description": "Negate if-condition at line 21",
+        "killed": true,
+        "exit_code": 1
+      },
+      {
+        "mutant_id": "click-structured-dl-columns-m2",
+        "file_path": "src/click/formatting.py",
+        "line_number": 22,
+        "description": "Replace return value with None at line 22",
+        "killed": false,
+        "exit_code": 0
+      },
+      {
+        "mutant_id": "click-structured-dl-columns-m3",
+        "file_path": "src/click/formatting.py",
+        "line_number": 24,
+        "description": "Replace return value with None at line 24",
+        "killed": true,
+        "exit_code": 1
+      },
+      {
+        "mutant_id": "click-structured-dl-columns-m4",
+        "file_path": "src/click/formatting.py",
+        "line_number": 32,
+        "description": "Negate if-condition at line 32",
+        "killed": false,
+        "exit_code": 0
+      },
+      {
+        "mutant_id": "click-structured-dl-columns-m5",
+        "file_path": "src/click/formatting.py",
+        "line_number": 34,
+        "description": "Negate if-condition at line 34",
+        "killed": false,
+        "exit_code": 0
+      }
+    ]
+  }
+]
