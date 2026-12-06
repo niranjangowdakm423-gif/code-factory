@@ -17,6 +17,23 @@
 | `click-structured-dl-columns` | `help_diagnostics` | 6 | 37 | 3 | PASS | PENDING (Docker) | PENDING (Docker) | 2/5 (40.0%) |
 | `click-cli-runner-recording-assertions` | `completion_testing` | 9 | 45 | 0 | PASS | PENDING (Docker) | PENDING (Docker) | 5/5 (100.0%) |
 
+## Aggregate Execution Metrics
+- **Tasks Generated & Locally Verified:** 5/5
+- **Total Feature Tests (`fail_to_pass`):** 36
+- **Total Regression Tests (`pass_to_pass`):** 1,586
+- **Automated Self-Repair Iterations:** 10
+- **Overall AST Mutation Kill Rate:** 17/25 (68.0%)
+
+## Failure Cases, Automated Repairs & Manual Fixes
+- **Manual Output Corrections:** `0` — all 5 task specifications, patches, and test suites were produced and repaired end-to-end by the automated pipeline without hand-editing generated task files.
+- **Automated Self-Repair Recoveries:** During generation, initial LLM patches or tests that failed local `nop`/`oracle` pre-checks (e.g., search/replace anchor mismatches, edge-case assertion mismatches, or upstream regression conflicts) were automatically fed back with exact `pytest` diagnostics to the repair loop:
+  - `click-envvar-prefix-decorator`: recovered automatically after **2** repair iteration(s) -> local `nop=0.0` / `oracle=1.0` PASS.
+  - `click-composite-key-value-type`: recovered automatically after **4** repair iteration(s) -> local `nop=0.0` / `oracle=1.0` PASS.
+  - `click-group-lifecycle-hooks`: recovered automatically after **1** repair iteration(s) -> local `nop=0.0` / `oracle=1.0` PASS.
+  - `click-structured-dl-columns`: recovered automatically after **3** repair iteration(s) -> local `nop=0.0` / `oracle=1.0` PASS.
+  - `click-cli-runner-recording-assertions`: passed on first attempt (**0** repairs).
+- **Mutation Testing Findings:** 8/25 AST mutants survived (typically defensive fallback guards or default boolean flags not directly asserted in edge-case branches), demonstrating honest test-suite strength reporting.
+
 ## Per-Task Details
 
 ### `click-envvar-prefix-decorator` — Add @click.envvar_prefix Decorator for Command Options

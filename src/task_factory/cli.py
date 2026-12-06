@@ -54,12 +54,18 @@ def cmd_run(args: argparse.Namespace) -> int:
     # Load previous validation report if --resume is set
     prev_passed_by_axis: dict[str, TaskValidationReport] = {}
     prev_passed_by_id: dict[str, TaskValidationReport] = {}
+    prev_llm_calls = 0
+    prev_prompt_tokens = 0
+    prev_completion_tokens = 0
     prev_report_path = config.output_dir / "validation_report.json"
     if args.resume and prev_report_path.exists():
         try:
             prev_data = FactoryReport.model_validate_json(
                 prev_report_path.read_text(encoding="utf-8")
             )
+            prev_llm_calls = prev_data.total_llm_calls
+            prev_prompt_tokens = prev_data.total_prompt_tokens
+            prev_completion_tokens = prev_data.total_completion_tokens
             for item in prev_data.tasks:
                 if item.local_precheck_passed and Path(item.package_dir).exists():
                     prev_passed_by_id[item.task_id] = item
@@ -193,9 +199,9 @@ def cmd_run(args: argparse.Namespace) -> int:
         base_commit=manifest.base_commit,
         llm_provider=llm.stats.provider,
         llm_model=llm.stats.model,
-        total_llm_calls=llm.stats.calls,
-        total_prompt_tokens=llm.stats.prompt_tokens,
-        total_completion_tokens=llm.stats.completion_tokens,
+        total_llm_calls=prev_llm_calls + llm.stats.calls,
+        total_prompt_tokens=prev_prompt_tokens + llm.stats.prompt_tokens,
+        total_completion_tokens=prev_completion_tokens + llm.stats.completion_tokens,
         tasks=task_reports,
     )
     json_path, md_path = write_validation_reports(report, config.output_dir)
@@ -236,10 +242,27 @@ def cmd_validate(args: argparse.Namespace) -> int:
         return 1
 
     all_ok = True
+    results_by_id = {}
     for td in task_dirs:
         nop_res, oracle_res = validate_task_with_harbor(td, out_root, harbor_bin=harbor_bin)
+        results_by_id[td.name] = (nop_res, oracle_res)
         if not (nop_res.passed and oracle_res.passed):
             all_ok = False
+
+    # Update validation_report.json and VALIDATION_EVIDENCE.md if an existing report is present
+    output_dir = Path(args.output_dir)
+    report_path = output_dir / "validation_report.json"
+    if report_path.exists():
+        try:
+            report = FactoryReport.model_validate_json(report_path.read_text(encoding="utf-8"))
+            for item in report.tasks:
+                if item.task_id in results_by_id:
+                    item.nop_result, item.oracle_result = results_by_id[item.task_id]
+            json_path, md_path = write_validation_reports(report, output_dir)
+            console.print(f"[green]Updated reports:[/green] {json_path} and {md_path}")
+        except Exception as exc:
+            console.print(f"[yellow]Could not update validation reports: {exc}[/yellow]")
+
     return 0 if all_ok else 1
 
 
